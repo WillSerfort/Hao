@@ -50,6 +50,26 @@ Las kcal y los gramos de proteína, carbos y grasa son de la porción completa d
     return { ok: r?.es_comida !== false && items.length > 0, plato: tx(r?.plato, 60) || 'Mi plato', items, confianza: ['alta', 'media', 'baja'].includes(r?.confianza) ? r.confianza : 'media', aviso: tx(r?.aviso, 220) };
   }
 
+  /* Vuelve a calcular el plato con lo que la persona aclara: «el pollo era frito», «comí la mitad». */
+  async function corrige({ items, plato, texto, foto, perfil, signal }) {
+    const r = await sample.json(`Eres un nutricionista. Este es el cálculo de un plato llamado "${tx(plato, 60)}":\n${JSON.stringify(items.map(i => ({ nombre: i.n, gramos: Math.round(i.gr), kcal: Math.round(i.kcal * i.gr / i.gr0) })))}\nLa persona que lo comió corrige: "${tx(texto, 300)}". Rehaz la lista completa aplicando esa corrección y deja igual lo que no cambia.\n${cuida(perfil)}\n\n${FORMATO}`, { signal, cache: false, ...(foto ? { images: foto } : {}) });
+    const l = (Array.isArray(r?.items) ? r.items : []).slice(0, 8).map(limpia); if (!l.length) throw { code: 'invalid_json' };
+    return { items: l, plato: tx(r.plato, 60) || plato, aviso: tx(r.aviso, 220) };
+  }
+  /* Tabla nutricional de un envase: siempre se devuelve por 100 g o 100 ml. */
+  async function etiqueta({ foto, signal }) {
+    const r = await sample.json(`La foto muestra el envase de un producto con su tabla nutricional. Lee los valores impresos, sin inventar. Si la tabla solo da valores por porción, conviértelos a 100 g usando los gramos de la porción. Si las calorías están solo en kJ, divide por 4,184.\nResponde solo con un objeto JSON: {"se_lee":true,"nombre":"producto y marca si se ve","porcion_g":30,"porcion":"4 galletas","kcal100":0,"proteina100":0,"carbos100":0,"grasa100":0}. Usa null en lo que no se lea. Si no hay una tabla nutricional legible, pon "se_lee": false.`, { signal, images: foto });
+    if (!r || r.se_lee === false || !(nu(r.kcal100, 950) >= 0) || r.kcal100 == null) return null;
+    return { n: tx(r.nombre, 60), gr: Math.round(nu(r.porcion_g, 2000)) || 100, por: tx(r.porcion, 40) || '1 porción', kcal: nu(r.kcal100, 950), p: nu(r.proteina100, 100), c: nu(r.carbos100, 100), g: nu(r.grasa100, 100) };
+  }
+  /* Rutina a pedido: Claude solo puede elegir entre los ejercicios de la app que esa persona puede hacer. */
+  async function rutina({ pedido, lista, nivel, objetivo, signal }) {
+    const r = await sample.json(`Eres un entrenador. Arma una rutina de una sola sesión para una persona de nivel ${nivel.toLowerCase()} con objetivo «${objetivo.toLowerCase()}». Pedido: "${tx(pedido, 300)}".\nElige solo ejercicios de esta lista, por su id exacto (id | nombre | músculos | equipo | medida):\n${lista.map(e => `${e.id} | ${e.n} | ${e.musc} | ${e.equipo} | ${e.tipo}`).join('\n')}\nOrdena de los ejercicios grandes a los chicos, con cardio al final si corresponde, y respeta el tiempo y el equipo del pedido.\nResponde solo con un objeto JSON: {"nombre":"nombre corto","ejercicios":[{"id":"","series":3,"cantidad":10}]}. "cantidad" son repeticiones, segundos o minutos según la medida. Entre 3 y 9 ejercicios.`, { signal, cache: false });
+    const ids = new Set(lista.map(e => e.id)), v = []; for (const x of Array.isArray(r?.ejercicios) ? r.ejercicios : []) if (ids.delete(x?.id)) v.push({ id: x.id, series: Math.round(Math.min(8, Math.max(1, nu(x.series, 8) || 3))), n: Math.round(nu(x.cantidad, 120)) || 10 });
+    if (v.length < 2) throw { code: 'invalid_json' };
+    return { n: tx(r.nombre, 40) || 'Mi rutina', items: v.slice(0, 10) };
+  }
+
   /* Solo viajan nombres de alimentos y gramos: nada de la persona. */
   async function internet(items, signal) {
     const r = await sample(`Busca en internet las calorías por 100 g de cada uno de estos alimentos, en tablas nutricionales confiables (USDA, FatSecret, tablas nacionales):\n${items.map((i, k) => `${k + 1}. ${i.n}`).join('\n')}\n\nTermina tu respuesta con un solo objeto JSON: {"kcal100":[n1,n2,...]} en el mismo orden, con un número por alimento o null si no lo encontraste.`, { webSearch: true, signal });
@@ -68,5 +88,5 @@ Las kcal y los gramos de proteína, carbos y grasa son de la porción completa d
     if (!ing.length || !pasos.length || !k) throw { code: 'invalid_json' };
     return { n: tx(r.nombre, 80) || 'Receta de Claude', min: Math.round(nu(r.minutos, 240)) || 20, kcal: k, p: Math.round(nu(r.proteina, 300)), c: Math.round(nu(r.carbos, 500)), g: Math.round(nu(r.grasa, 300)), ing, pasos };
   }
-  return { est, conecta, falla, plato, internet, receta };
+  return { est, conecta, falla, plato, corrige, etiqueta, rutina, internet, receta };
 })();

@@ -184,6 +184,7 @@ function caloriasEntreno({ peso, lugar, esfuerzo, minFuerza, cardio = [] }) {
 function marcas(entrenos) {
   const m = {};
   for (const w of entrenos) for (const x of w.ej || []) for (const s of x.sets || []) {
+    if (s.cal) continue;
     const v = s.kg > 0 ? { t: 'kg', kg: s.kg, reps: s.reps } : s.seg ? { t: 'seg', seg: s.seg } : { t: 'reps', reps: s.reps };
     if (supera(v, m[x.id])) m[x.id] = { ...v, fecha: w.fecha };
   }
@@ -195,7 +196,76 @@ function supera(a, b) {
   return a.t === 'kg' ? a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps) : a.t === 'seg' ? a.seg > b.seg : a.reps > b.reps;
 }
 
+/* ---------- fuerza: marcas, progresión y discos ---------- */
+/* Repetición máxima estimada (Epley). Sobre 12 repeticiones deja de ser fiable, así que no se calcula. */
+const unRM = (kg, reps) => kg > 0 && reps >= 1 && reps <= 12 ? (reps === 1 ? kg : kg * (1 + reps / 30)) : null;
+
+/* Doble progresión: si la última vez salieron todas las series completas con el mismo peso, toca subir un poco. */
+function progresion(sets, series, reps, zona) {
+  const c = (sets || []).filter(s => s.kg > 0 && !s.cal), kg = c[0]?.kg;
+  if (!c.length || c.length < series || !c.every(s => s.kg === kg && s.reps >= reps)) return null;
+  return kg + (kg < 10 ? 1 : ['cuad', 'femoral'].includes(zona) && kg >= 40 ? 5 : 2.5);
+}
+function discos(total, barra = 20, juego = [20, 15, 10, 5, 2.5, 1.25]) {
+  let r = (total - barra) / 2; if (!(r >= 0)) return null;
+  const lado = []; for (const d of juego) while (r >= d - 1e-6) { lado.push(d); r -= d; }
+  return { lado, falta: Math.round(r * 200) / 100 };
+}
+/* Dos series suaves antes de las de trabajo. */
+const calentamiento = kg => [[0.5, 10], [0.7, 5]].map(([f, reps]) => ({ kg: Math.max(1, redondea(kg * f, kg < 20 ? 1 : 2.5)), reps }));
+
+/* Músculos de cada ejercicio: el principal vale una serie; los que ayudan, media. */
+const PALABRAS = { cuad: /cuadriceps/, femoral: /gluteo|isquio/, pecho: /pecho/, espalda: /dorsal|espalda/, hombro: /hombro/, biceps: /biceps/, triceps: /triceps/, core: /abdomen/, gemelo: /pantorrilla/ };
+function musculos(e) {
+  const m = {}, t = sinTildes(e.musc); if (e.zona === 'cardio') return m;
+  for (const k in PALABRAS) if (PALABRAS[k].test(t)) m[k] = 0.5;
+  m[e.zona] = 1; return m;
+}
+function seriesPorZona(entrenos, EJ) {
+  const z = {};
+  for (const w of entrenos) for (const x of w.ej || []) { const e = EJ[x.id]; if (!e) continue; const n = x.sets.filter(s => !s.cal).length, m = musculos(e); for (const k in m) z[k] = (z[k] || 0) + m[k] * n; }
+  return z;
+}
+/* Mejor resultado del ejercicio en cada entreno, del más antiguo al más nuevo. */
+function historial(entrenos, id) {
+  return entrenos.filter(w => (w.ej || []).some(x => x.id === id)).sort((a, b) => a.ts - b.ts).map(w => {
+    const sets = w.ej.find(x => x.id === id).sets.filter(s => !s.cal), v = k => Math.max(0, ...sets.map(s => s[k] || 0));
+    return { fecha: w.fecha, sets, kg: v('kg'), reps: v('reps'), seg: v('seg'), min: v('min'), rm: Math.max(0, ...sets.map(s => unRM(s.kg, s.reps) || 0)) };
+  });
+}
+
+/* ---------- otras actividades: MET del Compendio 2024 ---------- */
+const DEPORTES = {
+  caminar: ['Caminar', 3.8, 'Paso normal'], caminar_r: ['Caminar rápido', 4.8, 'Para hacer ejercicio'], trotar: ['Trotar', 7.5, 'Ritmo cómodo'], correr: ['Correr', 8.5, 'Unos 8 km/h'], correr_r: ['Correr rápido', 9.3, 'Unos 10 km/h'],
+  bici: ['Bicicleta suave', 4, 'Paseo o ir al trabajo'], bici_r: ['Bicicleta rápida', 8, 'Unos 20 km/h'], futbol: ['Fútbol', 7, 'Partido entre amigos'], basquet: ['Básquetbol', 7.5, 'Juego general'], tenis: ['Tenis', 6.8, 'Esfuerzo moderado'], voley: ['Vóleibol', 4, 'Juego general'],
+  nadar: ['Nadar suave', 5.8, 'Crol lento'], nadar_r: ['Nadar fuerte', 8, 'Crol a ritmo medio'], salsa: ['Bailar en pareja', 4.8, 'Salsa'], baile: ['Clase de baile', 6.3, 'Siguiendo un video o profesor'], aerobica: ['Aeróbica intensa', 8, 'Con saltos'], saco: ['Saco de boxeo', 5.8, 'Golpes al saco'], cerro: ['Subir cerros', 6, 'Caminata de senderismo'], yoga: ['Yoga', 2.7, 'Vinyasa'],
+};
+const kcalDeporte = (tipo, min, peso) => Math.round((DEPORTES[tipo]?.[1] || 0) * peso * min / 60);
+
+/* ---------- peso meta ---------- */
+const pesoSano = p => { const h = (p.estatura / 100) ** 2; return [Math.ceil(18.5 * h), Math.floor(25 * h)]; };
+/* Menores, embarazo e historia de trastorno alimentario: la app no propone un peso meta. */
+const sinPesoMeta = p => p.edad < 18 || (p.salud || []).some(s => s === 'embarazo' || s === 'alimentaria');
+/* Avanza semana a semana con las metas de cada peso (7.700 kcal por kilo, aproximado). null = con este objetivo no se llega. */
+function camino(p, meta, hoy) {
+  if (!meta || sinPesoMeta(p) || meta < pesoSano(p)[0]) return null;
+  const baja = meta < p.peso; let kg = p.peso, sem = 0;
+  while (baja ? kg > meta + 0.05 : kg < meta - 0.05) {
+    const m = metas({ ...p, peso: kg }), d = (m.kcal - m.gasto) * 7 / 7700;
+    if ((baja ? d > -0.04 : d < 0.04) || sem >= 156) return null;
+    kg += d; sem++;
+  }
+  return { sem, fecha: sumaDias(hoy, sem * 7), ritmo: sem ? Math.abs(meta - p.peso) / sem : 0 };
+}
+/* Tendencia real en kg por semana con los pesos de los últimos 60 días. */
+function ritmoReal(pesos, hoy) {
+  const d = pesos.filter(x => x.fecha >= sumaDias(hoy, -60)).map(x => [new Date(x.fecha + 'T12:00') / 6048e5, x.kg]);
+  if (d.length < 2) return null; const xs = d.map(v => v[0]); if (Math.max(...xs) - Math.min(...xs) < 1.9) return null;
+  const mx = xs.reduce((a, b) => a + b) / d.length, my = d.reduce((a, b) => a + b[1], 0) / d.length;
+  return d.reduce((a, [x, y]) => a + (x - mx) * (y - my), 0) / d.reduce((a, [x]) => a + (x - mx) ** 2, 0);
+}
+
 const fechaISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const sumaDias = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return fechaISO(d); };
 
-if (typeof module !== 'undefined') module.exports = { OBJETIVOS, ACTIVIDADES, metabolismoBasal, metas, imc, sirveReceta, sirveAlimento, menuDelDia, rutina, alternativas, candidatos, caloriasEntreno, marcas, supera, fechaISO, sumaDias, dosis, sinTildes, apto };
+if (typeof module !== 'undefined') module.exports = { OBJETIVOS, ACTIVIDADES, metabolismoBasal, metas, imc, sirveReceta, sirveAlimento, menuDelDia, rutina, alternativas, candidatos, caloriasEntreno, marcas, supera, fechaISO, sumaDias, dosis, sinTildes, apto, unRM, progresion, discos, calentamiento, musculos, seriesPorZona, historial, DEPORTES, kcalDeporte, pesoSano, sinPesoMeta, camino, ritmoReal };

@@ -1,7 +1,7 @@
 /* Guardado. Todo se escribe primero en este navegador y, si la página corre dentro de Claude,
    se sincroniza con el espacio privado de cada persona (data/users/<id>/…), que nadie más puede leer. */
 const ALMACEN = (() => {
-  const CL = 'platoypesa.v1', COLS = ['perfil', 'comidas', 'agua', 'entrenos', 'pesos', 'recetas'];
+  const CL = 'platoypesa.v1', COLS = ['perfil', 'comidas', 'agua', 'entrenos', 'pesos', 'recetas', 'favoritas', 'alimentos', 'rutinas', 'actividad'];
   const lee = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const guarda = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
   let D = lee(CL, null) || { uid: null, docs: {}, cola: {} }, oyentes = [], db = null, uid = null, ocupado = false, estado = 'local', reloj = 0;
@@ -44,7 +44,7 @@ const ALMACEN = (() => {
       const corte = sumaDias(fechaISO(), -120);
       for (const col of COLS) {
         let q = d.collection(`data/users/${uid}/listas/${col}`);
-        if (col === 'comidas' || col === 'agua') q = q.where('fecha', '>=', corte);
+        if (['comidas', 'agua', 'actividad'].includes(col)) q = q.where('fecha', '>=', corte);
         q.onSnapshot(s => {
           const firme = !s.metadata.fromCache;
           if (firme) for (const k in D.docs) if (k.startsWith(col + '/') && !(k in D.cola)) delete D.docs[k];

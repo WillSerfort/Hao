@@ -53,3 +53,31 @@ test('récords', () => {
   assert.ok(C.supera({ t: 'kg', kg: 60, reps: 9 }, { t: 'kg', kg: 60, reps: 8 }));
 });
 test('fechas', () => { assert.equal(C.sumaDias('2026-12-31', 1), '2027-01-01'); assert.equal(C.sumaDias('2026-03-01', -1), '2026-02-28'); });
+
+test('1RM, progresión, discos y calentamiento', () => {
+  assert.equal(C.unRM(100, 1), 100); assert.equal(Math.round(C.unRM(60, 10)), 80); assert.equal(C.unRM(40, 20), null); assert.equal(C.unRM(0, 5), null);
+  const s = (kg, ...r) => r.map(reps => ({ kg, reps }));
+  assert.equal(C.progresion(s(40, 12, 12, 12), 3, 12, 'pecho'), 42.5); assert.equal(C.progresion(s(80, 12, 12, 13), 3, 12, 'cuad'), 85); assert.equal(C.progresion(s(7, 12, 12, 12), 3, 12, 'biceps'), 8);
+  assert.equal(C.progresion(s(40, 12, 12, 10), 3, 12, 'pecho'), null); assert.equal(C.progresion(s(40, 12, 12), 3, 12, 'pecho'), null); assert.equal(C.progresion([], 3, 12, 'pecho'), null);
+  for (const kg of [20, 42.5, 67.5, 100, 142.5]) assert.equal(C.discos(kg).lado.reduce((a, b) => a + b, 0) * 2 + 20, kg);
+  assert.equal(C.discos(15), null); assert.equal(C.discos(61).falta, 1); assert.ok(C.calentamiento(60).every(x => x.kg < 60));
+});
+test('el calentamiento no cuenta como récord ni como serie', () => {
+  const w = { fecha: '2026-01-01', ts: 1, ej: [{ id: 'press_banca', sets: [{ kg: 90, reps: 5, cal: 1 }, { kg: 50, reps: 10 }] }] };
+  assert.equal(C.marcas([w]).press_banca.kg, 50); assert.deepEqual(C.seriesPorZona([w], EJ), { pecho: 1, hombro: .5, triceps: .5 }); assert.equal(C.historial([w], 'press_banca')[0].kg, 50);
+});
+test('todo ejercicio de fuerza tiene su músculo principal', () => { for (const e of EJERCICIOS) { const m = C.musculos(e); if (e.zona === 'cardio') assert.deepEqual(m, {}); else assert.equal(m[e.zona], 1, e.id); } });
+test('peso meta: fecha posible y límites de cuidado', () => {
+  const p = { ...base, objetivo: 'grasa' }, c = C.camino(p, 63, '2026-01-01');
+  assert.ok(c.sem > 10 && c.sem < 60 && c.fecha > '2026-03-01'); assert.ok(c.ritmo < p.peso * .01);
+  assert.equal(C.camino(p, 45, '2026-01-01'), null); assert.equal(C.camino({ ...p, edad: 16 }, 63, '2026-01-01'), null); assert.equal(C.camino({ ...p, salud: ['alimentaria'] }, 63, '2026-01-01'), null); assert.equal(C.camino({ ...p, objetivo: 'musculo' }, 63, '2026-01-01'), null);
+  assert.ok(C.camino({ ...p, objetivo: 'musculo' }, 73, '2026-01-01').sem > 5);
+});
+test('ritmo real de peso', () => {
+  const l = [0, 7, 14, 21].map(d => ({ fecha: C.sumaDias('2026-01-01', d), kg: 70 - d / 7 * .5 }));
+  assert.ok(Math.abs(C.ritmoReal(l, '2026-01-25') + .5) < .01); assert.equal(C.ritmoReal(l.slice(0, 2), '2026-01-25'), null);
+});
+test('alimentos con valores coherentes', () => {
+  for (const a of Object.values(ALIMENTOS)) { assert.ok(a.kcal >= 0 && a.gr > 0 && a.p + a.c + a.g <= 101, a.n); if (!/cerveza|vino|pisco/i.test(a.n)) assert.ok(Math.abs(4 * a.p + 4 * a.c + 9 * a.g - a.kcal) <= Math.max(16, a.kcal * .16), a.n); }
+  assert.equal(new Set(Object.values(ALIMENTOS).map(a => a.n)).size, Object.keys(ALIMENTOS).length);
+});

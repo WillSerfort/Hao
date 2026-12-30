@@ -109,6 +109,131 @@ cerveza|Cerveza|43|0.5|3.6|0|350|1 lata|vg|gluten|salsa|#eeb32c
 vino|Vino tinto|85|0.1|2.6|0|150|1 copa|vg||salsa|#6f1430
 cafe|Café solo sin azúcar|2|0.1|0|0|200|1 taza|vg||salsa|#4a2a1a
 cafe_leche|Café con leche|30|2|3|1|250|1 taza|v|lacteos|salsa|#c79669
+arroz_chaufa|Arroz chaufa o frito|175|5.5|26|5|250|1 plato|m|huevo,soya|grano|#d9a860
+pure|Puré de papas con leche y mantequilla|113|2|17|4.2|200|1 taza|v|lacteos|salsa|#f7e3a1
+cereal|Cereal de maíz azucarado|380|5|88|1.5|30|1 taza|vg|gluten|grano|#e9b04c
+granola|Granola|471|10|64|20|40|1/2 taza|vg|gluten|grano|#c08a4a
+pan_molde|Pan de molde blanco|266|8.9|49|3.3|28|1 rebanada|vg|gluten|pan|#f0cf9b
+marraqueta|Marraqueta o pan batido|270|9|55|1.2|100|1 unidad|vg|gluten|pan|#dba25a
+hallulla|Hallulla|300|8|54|6|90|1 unidad|v|gluten|pan|#e3b46f
+croissant|Croissant o medialuna|406|8.2|45.8|21|50|1 unidad|v|gluten,lacteos,huevo|pan|#d78f3e
+panqueque|Panqueque|227|6.4|28.3|9.7|60|1 unidad|v|gluten,lacteos,huevo|pan|#e6b35d
+galleta_agua|Galletas de agua o soda|420|9.5|74|9|25|5 unidades|vg|gluten|pan|#f0d8a4
+galleta_arroz|Galletas de arroz|387|8|81|2.8|18|2 unidades|vg||pan|#f7ecd2
+nachos|Nachos o chips de maíz|490|7|63|24|40|1 porción|vg||pan|#efbb45
+papas_bolsa|Papas fritas de bolsa|536|7|53|35|40|1 bolsa chica|vg||rodaja|#f2c550
+cabritas|Palomitas o cabritas|387|13|78|4.5|25|3 tazas|vg||grano|#fff3cf
+arvejas|Arvejas cocidas|84|5.4|15.6|0.2|80|1/2 taza|vg||grano|#7fb648
+porotos_negros|Frijoles negros cocidos|132|8.9|23.7|0.5|170|1 taza|vg||grano|#3b2430
+refritos|Frijoles refritos|105|5.5|15|2.5|120|1/2 taza|vg||salsa|#8a5238
+porotos_granados|Porotos granados con mazamorra|100|5|17|1.8|350|1 plato|vg||grano|#e2c178
+falafel|Falafel|333|13.3|31.8|17.8|60|3 unidades|vg||cubo|#a8733a
+seitan|Seitán|150|25|8|2|100|1 porción|vg|gluten,soya|filete|#a56a3d
+hamb_vegetal|Hamburguesa vegetal|200|17|10|10|110|1 unidad|vg|soya|filete|#8d5236
+pollo_frito|Pollo frito con piel|290|24|9|17|140|1 presa|m|gluten|filete|#c9782e
+nuggets|Nuggets de pollo|296|15|15|20|100|6 unidades|m|gluten|cubo|#d9963f
+pollo_entero|Pollo asado con piel|239|27|0|14|150|1/4 chico|m||filete|#cf8640
+higado|Hígado de vacuno a la plancha|175|27|5|5|120|1 filete|m||filete|#6e2f26
+costillar|Costillar de cerdo asado|320|24|0|25|180|1 porción|m||filete|#a9512f
+asado|Asado de tira|300|25|0|22|180|1 porción|m||filete|#7a3524
+tocino|Tocino frito|541|37|1.4|42|16|2 láminas|m||fideo|#b0452f
+jamon_cerdo|Jamón de cerdo|145|21|1.5|6|30|1 lámina|m||rodaja|#eda3a0
+pate|Paté|319|14|1.5|28|20|1 cucharada|m||salsa|#b98068
+mortadela|Mortadela|311|16|3|25|30|2 láminas|m||rodaja|#e79a94
+atun_aceite|Atún en aceite escurrido|198|29|0|8.2|80|1/2 lata|p|pescado|cubo|#d8a084
+sardina|Sardinas en lata|208|24.6|0|11.5|90|1 lata|p|pescado|filete|#9aa4ab
+jurel|Jurel en conserva|156|23|0|6.3|100|1 porción|p|pescado|filete|#b79a86
+trucha|Trucha al horno|168|24|0|7.4|130|1 filete|p|pescado|filete|#ee9d78
+pescado_frito|Pescado frito apanado|230|17|13|12|150|1 filete|p|pescado,gluten|filete|#d79a45
+pulpo|Pulpo cocido|164|30|4.4|2.1|100|1 porción|p|mariscos|rodaja|#a6536b
+choritos|Choritos o mejillones cocidos|172|24|7.4|4.5|100|1 porción|p|mariscos|rodaja|#ee9440
+huevo_frito|Huevo frito|196|13.6|0.8|14.8|50|1 unidad|v|huevo|huevo|#ffc52e
+huevos_revueltos|Huevos revueltos|166|11|1.6|12.7|110|2 huevos|v|huevo|salsa|#fbd35a
+omelette|Omelette de queso|210|14|1.5|16.5|130|1 unidad|v|huevo,lacteos|salsa|#f5c848
+leche_entera|Leche entera|61|3.2|4.8|3.3|200|1 vaso|v|lacteos|salsa|#fffdf6
+leche_desc|Leche descremada|35|3.4|5|0.1|200|1 vaso|v|lacteos|salsa|#fbfbf5
+leche_sinlac|Leche sin lactosa semidescremada|46|3.3|4.8|1.5|200|1 vaso|v||salsa|#fffaf0
+leche_almendra|Bebida de almendras sin azúcar|15|0.5|0.6|1.2|200|1 vaso|vg|frutossecos|salsa|#f4ead8
+leche_choc|Leche con chocolate|77|3.4|11.5|2|200|1 vaso|v|lacteos|salsa|#8d5b3d
+yogur_frutas|Yogur con fruta y azúcar|95|4|17|1.4|125|1 unidad|v|lacteos|salsa|#f6b6c0
+yogur_prot|Yogur alto en proteína|62|10|4.5|0.3|155|1 unidad|v|lacteos|salsa|#f3efe6
+ricotta|Ricota|150|11|4|10|50|2 cucharadas|v|lacteos|salsa|#fffaf0
+queso_crema|Queso crema|342|6|4|34|25|1 cucharada|v|lacteos|salsa|#fff6e4
+parmesano|Queso parmesano|420|38|4|28|10|2 cucharadas|v|lacteos|grano|#f2dda0
+crema|Crema de leche|290|2.5|3.5|30|30|2 cucharadas|v|lacteos|salsa|#fff8e8
+manjar|Manjar o dulce de leche|315|6.8|55|7.4|20|1 cucharada|v|lacteos|salsa|#b26a30
+aceitunas|Aceitunas|130|1|5|12|25|6 unidades|vg||rodaja|#6e7b3a
+guacamole|Guacamole|155|2|8.5|14|60|3 cucharadas|vg||salsa|#8fbf4a
+aceite_veg|Aceite vegetal|884|0|0|100|10|1 cucharada|vg||salsa|#f3cd4c
+margarina|Margarina|630|0.3|1|69|10|1 cucharadita|v|lacteos|salsa|#fbe27a
+castanas|Castañas de cajú|553|18|30|44|25|1 puñado|vg|frutossecos|grano|#ecd2a2
+pistachos|Pistachos|560|20|27.5|45|25|1 puñado|vg|frutossecos|grano|#a9bd62
+mix_frutos|Mix de frutos secos y pasas|480|14|43|30|30|1 puñado|vg|frutossecos,mani|grano|#a8703e
+ketchup|Ketchup|101|1|27|0.1|15|1 cucharada|vg||salsa|#cf2f1e
+mostaza|Mostaza|66|4|5.3|4|10|1 cucharadita|vg||salsa|#e6b422
+salsa_soya|Salsa de soya|60|8|5.5|0.1|15|1 cucharada|vg|soya,gluten|salsa|#4a2318
+pebre|Pebre o pico de gallo|35|1|5|1.4|40|2 cucharadas|vg||cubo|#d8492f
+pesto|Pesto|460|5|6|46|20|1 cucharada|v|lacteos,frutossecos|salsa|#6d9a3a
+betarraga|Betarraga o remolacha cocida|44|1.7|10|0.2|100|1 mediana|vg||rodaja|#9b1f4c
+coliflor|Coliflor cocida|25|1.9|4.4|0.4|120|1 taza|vg||cubo|#fbf5e6
+berenjena|Berenjena asada|35|0.8|8.7|0.2|120|1 porción|vg||rodaja|#6d3a68
+esparragos|Espárragos|22|2.4|4.1|0.2|100|6 unidades|vg||fideo|#7fae52
+porotos_verdes|Porotos verdes o ejotes|35|1.9|7.9|0.3|100|1 taza|vg||fideo|#5fa04a
+apio|Apio|16|0.7|3|0.2|60|2 varas|vg||fideo|#b4d47c
+acelga|Acelga cocida|20|1.9|4.1|0.1|120|1 taza|vg||hoja|#3f8a45
+kale|Kale o col rizada|35|2.9|4.4|1.5|50|1 taza|vg||hoja|#3c7a3f
+alcachofa|Alcachofa cocida|53|2.9|11.4|0.3|120|1 unidad|vg||hoja|#8ba65c
+pera|Pera|57|0.4|15.2|0.1|170|1 unidad|vg||rodaja|#cdd66a
+durazno|Durazno|39|0.9|9.5|0.3|150|1 unidad|vg||rodaja|#f6a04c
+kiwi|Kiwi|61|1.1|14.7|0.5|75|1 unidad|vg||rodaja|#8fbf3f
+melon|Melón|34|0.8|8.2|0.2|160|1 tajada|vg||cubo|#f7b56a
+papaya|Papaya|43|0.5|10.8|0.3|150|1 taza|vg||cubo|#f58a3c
+ciruela|Ciruela|46|0.7|11.4|0.3|70|1 unidad|vg||rodaja|#7e2c5a
+mandarina|Mandarina|53|0.8|13.3|0.3|90|1 unidad|vg||rodaja|#f58d22
+cerezas|Cerezas|63|1.1|16|0.2|120|1 taza|vg||grano|#a3172f
+frambuesas|Frambuesas|52|1.2|11.9|0.7|100|1 taza|vg||grano|#d9365e
+maracuya|Maracuyá, pulpa|97|2.2|23.4|0.7|60|2 unidades|vg||salsa|#f2b233
+pasas|Pasas|299|3.1|79|0.5|30|1 puñado|vg||grano|#5a2c2c
+datiles|Dátiles|282|2.5|75|0.4|24|3 unidades|vg||grano|#7a4526
+barra_cereal|Barra de cereal|400|6|70|11|22|1 unidad|v|gluten|cubo|#c28b47
+barra_prot|Barra de proteína|350|33|35|10|60|1 unidad|v|lacteos,soya|cubo|#7b4a30
+chocolate_leche|Chocolate de leche|535|7.7|59|30|25|1 porción|v|lacteos|cubo|#7f4a2c
+alfajor|Alfajor de manjar|420|5.5|62|17|50|1 unidad|v|gluten,lacteos,huevo|pan|#5b3422
+queque|Queque o bizcocho|350|5.5|50|14.5|70|1 tajada|v|gluten,lacteos,huevo|pan|#dca055
+dona|Dona glaseada|421|5|51|22|60|1 unidad|v|gluten,lacteos,huevo|rodaja|#e6a3b0
+brownie|Brownie|440|5.5|56|22|60|1 unidad|v|gluten,lacteos,huevo|cubo|#4d2a1c
+flan|Flan|146|4.5|23|4|120|1 unidad|v|lacteos,huevo|salsa|#eab04a
+arroz_leche|Arroz con leche|130|3.3|22|3.2|180|1 taza|v|lacteos|salsa|#fff3dc
+jalea|Jalea o gelatina|62|1.2|14.2|0|120|1 taza|m||cubo|#df3b47
+sopaipilla|Sopaipilla frita|330|5|44|15|50|1 unidad|vg|gluten|pan|#e4943a
+humita|Humita|135|3.4|20|5|200|1 unidad|vg||salsa|#f0d57c
+pastel_choclo|Pastel de choclo|150|7.5|16|6.3|350|1 plato|m|lacteos,huevo|salsa|#eec35a
+charquican|Charquicán|95|6|12|2.7|350|1 plato|m||salsa|#e59f45
+chorrillana|Chorrillana|230|10|18|13.5|400|1/2 para dos|m|huevo|cubo|#d8a146
+aji_gallina|Ají de gallina con arroz|160|9|15|7.2|350|1 plato|m|lacteos,gluten,frutossecos|salsa|#f2bd3b
+bandeja_paisa|Bandeja paisa|190|9.5|17|9.3|600|1 plato|m|huevo|grano|#a55f38
+tamal|Tamal de carne|175|7|18|8.3|200|1 unidad|m||salsa|#ecc36c
+enchiladas|Enchiladas de pollo|165|9|14|8|300|3 unidades|m|lacteos|fideo|#c9492d
+quesadilla|Quesadilla|300|13|27|15.5|140|1 unidad|v|lacteos,gluten|pan|#eec16a
+pupusa|Pupusa de queso y frijol|230|8.5|30|8.5|130|1 unidad|v|lacteos|pan|#efd192
+sandwich_jamon|Sándwich de jamón y queso|250|13|27|10|130|1 unidad|m|gluten,lacteos|pan|#e2ad68
+sandwich_pollo|Sándwich de pollo con palta|215|13|21|8.8|220|1 unidad|m|gluten|pan|#dba55b
+churrasco|Churrasco italiano|235|12.5|18|12.6|300|1 unidad|m|gluten,huevo|pan|#cf9550
+spaghetti_bol|Tallarines con salsa boloñesa|140|7.5|17|4.6|350|1 plato|m|gluten|fideo|#dd7a45
+mac_queso|Fideos con salsa de queso|164|6.5|19|6.8|250|1 plato|v|gluten,lacteos|fideo|#f2b53e
+ramen|Sopa instantánea de fideos|85|2|11.5|3.4|350|1 envase|m|gluten,soya|fideo|#efc56b
+crema_zapallo|Crema de zapallo|55|1.2|8.5|1.9|300|1 plato|v|lacteos|salsa|#ef9a35
+sopa_pollo|Sopa de pollo con fideos|45|3.2|4.5|1.6|300|1 plato|m|gluten|salsa|#f0cf6e
+ensalada_cesar|Ensalada césar con pollo|150|11|6|9.2|300|1 plato|m|gluten,lacteos,huevo,pescado|hoja|#8cbf5c
+ensalada_papas|Ensalada de papas con mayonesa|143|2|13|9.3|180|1 taza|v|huevo|cubo|#f6dd98
+te|Té o mate sin azúcar|1|0|0.2|0|200|1 taza|vg||salsa|#b8743a
+gaseosa_cero|Gaseosa cero|0|0|0|0|350|1 lata|vg||salsa|#3a2420
+isotonica|Bebida isotónica|25|0|6.2|0|500|1 botella|vg||salsa|#5fb6d9
+energetica|Bebida energética|45|0|11|0|250|1 lata|vg||salsa|#e8cf3e
+nectar|Néctar de fruta|50|0.2|12.3|0.1|200|1 vaso|vg||salsa|#f0a63c
+batido_platano|Batido de plátano con leche|75|2.8|12|1.8|300|1 vaso|v|lacteos|salsa|#f7e6ae
+capuchino|Capuchino|40|2.4|3.6|1.8|240|1 taza|v|lacteos|salsa|#c08a5c
+pisco_sour|Pisco sour|150|0.5|13|0|120|1 copa|v|huevo|salsa|#f2f0c0
 `;
 const ALIMENTOS = {};
 for (const l of ALIMENTOS_TXT.trim().split('\n')) {
