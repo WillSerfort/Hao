@@ -1,0 +1,72 @@
+/* Preguntas a Claude: calcular un plato desde una foto o un texto, contrastar con internet y crear recetas.
+   Fuera de claude.ai no existe window.claude: `IA.lista` queda en false y la app ofrece la búsqueda manual. */
+const IA = (() => {
+  let sample = null, lim = {}, oyente = () => {};
+  const est = { lista: false, fotos: false, web: false };
+  async function conecta(cb) {
+    oyente = cb;
+    if (!window.claude?.use) return;
+    try {
+      sample = await claude.use('sample');
+      if (!sample) return;
+      lim = await sample.limits().catch(() => ({}));
+      Object.assign(est, { lista: true, fotos: !!lim.images, web: !!lim.webSearch }); oyente();
+    } catch { sample = null; }
+  }
+  const MSJ = {
+    not_granted: 'No diste permiso para usar Claude en esta visita. Puedes buscar el alimento a mano, o recargar la página para volver a decidir.',
+    sampling_disabled: 'Claude no está disponible en tu cuenta. Puedes buscar el alimento a mano.',
+    rate_limited: 'Llegaste al límite de uso de Claude por ahora. Espera un poco o busca el alimento a mano.',
+    image_rejected: 'No pude abrir esa foto. Prueba con otra en JPG o PNG.',
+    images_unavailable: 'Aquí no se pueden enviar fotos a Claude. Escribe lo que comiste y lo calculo igual.',
+    session_expired: 'Tu sesión de Claude se cerró. Vuelve a entrar e intenta de nuevo.',
+    refused: 'Claude no pudo responder a eso. Prueba con otra foto o descríbelo con palabras.',
+    invalid_json: 'La respuesta llegó incompleta. Toca «Intentar de nuevo».',
+  };
+  function falla(e) {
+    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(e?.code)) { Object.assign(est, { lista: false, fotos: false, web: false }); oyente(); }
+    if (e?.code === 'images_unavailable') est.fotos = false;
+    if (e?.code === 'web_search_unavailable') est.web = false;
+    return MSJ[e?.code] || 'No hubo respuesta. Revisa tu conexión e intenta de nuevo.';
+  }
+
+  const nu = (x, max) => Math.min(max, Math.max(0, Number(x) || 0)), tx = (x, n = 90) => String(x ?? '').slice(0, n);
+  const limpia = i => ({ n: tx(i.nombre, 60) || 'Alimento', por: tx(i.porcion, 50), gr: Math.round(nu(i.gramos, 3000)) || 100, kcal: nu(i.kcal, 5000), p: nu(i.proteina, 400), c: nu(i.carbos, 800), g: nu(i.grasa, 400) });
+  const cuida = p => {
+    const a = [...(p.alergias || []).map(x => 'alergia o intolerancia: ' + x)];
+    if (p.dieta && p.dieta !== 'omnivoro') a.push('dieta: ' + p.dieta);
+    return a.length ? `La persona tiene estas restricciones: ${a.join('; ')}. Si el plato parece incluir algo que no puede comer, dilo en "aviso".` : '';
+  };
+  const FORMATO = `Responde solo con un objeto JSON con esta forma exacta:
+{"es_comida":true,"plato":"nombre corto","items":[{"nombre":"Arroz blanco cocido","porcion":"1 taza","gramos":160,"kcal":208,"proteina":4,"carbos":45,"grasa":0.5}],"confianza":"alta|media|baja","aviso":""}
+Las kcal y los gramos de proteína, carbos y grasa son de la porción completa de cada item, no por 100 g. Usa valores de tablas de composición de alimentos (tipo USDA). Entre 1 y 8 items. Incluye el aceite, salsas y bebidas que se vean o sean habituales en la preparación. "aviso" es una frase breve en español o vacío. Nombres en español de Latinoamérica.`;
+
+  async function plato({ foto, texto, perfil, signal }) {
+    const q = foto
+      ? `Eres un nutricionista que estima porciones a partir de fotos. Mira la foto de un plato y estima cada alimento por separado: qué es, cuántos gramos hay (usa el tamaño del plato, cubiertos o manos como referencia; un plato llano mide unos 26 cm) y sus calorías. ${texto ? 'La persona agrega: "' + texto.slice(0, 300) + '".' : ''} Si la foto no muestra comida ni bebida, pon "es_comida": false e items vacío.`
+      : `Eres un nutricionista. Una persona escribió lo que comió: "${texto.slice(0, 600)}". Separa cada alimento y estima gramos y calorías con porciones caseras habituales cuando no diga la cantidad. Si no describe comida ni bebida, pon "es_comida": false e items vacío.`;
+    const r = await sample.json(`${q}\n${cuida(perfil)}\n\n${FORMATO}`, { signal, ...(foto ? { images: foto } : {}) });
+    const items = (Array.isArray(r?.items) ? r.items : []).slice(0, 8).map(limpia);
+    return { ok: r?.es_comida !== false && items.length > 0, plato: tx(r?.plato, 60) || 'Mi plato', items, confianza: ['alta', 'media', 'baja'].includes(r?.confianza) ? r.confianza : 'media', aviso: tx(r?.aviso, 220) };
+  }
+
+  /* Solo viajan nombres de alimentos y gramos: nada de la persona. */
+  async function internet(items, signal) {
+    const r = await sample(`Busca en internet las calorías por 100 g de cada uno de estos alimentos, en tablas nutricionales confiables (USDA, FatSecret, tablas nacionales):\n${items.map((i, k) => `${k + 1}. ${i.n}`).join('\n')}\n\nTermina tu respuesta con un solo objeto JSON: {"kcal100":[n1,n2,...]} en el mismo orden, con un número por alimento o null si no lo encontraste.`, { webSearch: true, signal });
+    const m = r.text.match(/\{[^{}]*"kcal100"[^{}]*\}/g);
+    let v = []; try { v = JSON.parse(m[m.length - 1]).kcal100; } catch { throw { code: 'invalid_json' }; }
+    return { kcal100: items.map((_, i) => v[i] > 0 && v[i] < 950 ? +v[i] : null), fuentes: (r.sources || []).filter(s => /^https?:\/\//.test(s.url)).slice(0, 5) };
+  }
+
+  async function receta({ perfil, momento, kcal, idea, signal }) {
+    const p = perfil, l = [];
+    l.push(`Dieta: ${p.dieta}.`); if (p.alergias?.length) l.push(`NO puede llevar (alergia o intolerancia): ${p.alergias.join(', ')}.`); if (p.noGusta) l.push(`No le gusta: ${p.noGusta}.`);
+    if (p.gustos?.length) l.push(`Le gusta: ${p.gustos.join(', ')}.`); if (p.salud?.length) l.push(`Condiciones de salud a cuidar: ${p.salud.join(', ')}.`); l.push(`Objetivo: ${OBJETIVOS[p.objetivo].n}.`);
+    const r = await sample.json(`Crea una receta casera, fácil y con ingredientes comunes en Latinoamérica para ${momento.toLowerCase()}, 1 persona, cerca de ${Math.round(kcal)} kcal.\n${l.join('\n')}\n${idea ? 'Pedido de la persona: "' + idea.slice(0, 300) + '".' : ''}\nCalcula las calorías sumando los ingredientes con valores de tablas nutricionales.\n\nResponde solo con un objeto JSON: {"nombre":"","minutos":20,"kcal":0,"proteina":0,"carbos":0,"grasa":0,"ingredientes":[{"nombre":"","gramos":100}],"pasos":["",""]}. Máximo 9 ingredientes y 5 pasos cortos, en español.`, { signal, cache: false });
+    const ing = (Array.isArray(r?.ingredientes) ? r.ingredientes : []).slice(0, 10).map(i => ({ n: tx(i.nombre, 60), gr: Math.round(nu(i.gramos, 2000)) })).filter(i => i.n);
+    const pasos = (Array.isArray(r?.pasos) ? r.pasos : []).slice(0, 7).map(x => tx(x, 260)).filter(Boolean), k = Math.round(nu(r?.kcal, 3000));
+    if (!ing.length || !pasos.length || !k) throw { code: 'invalid_json' };
+    return { n: tx(r.nombre, 80) || 'Receta de Claude', min: Math.round(nu(r.minutos, 240)) || 20, kcal: k, p: Math.round(nu(r.proteina, 300)), c: Math.round(nu(r.carbos, 500)), g: Math.round(nu(r.grasa, 300)), ing, pasos };
+  }
+  return { est, conecta, falla, plato, internet, receta };
+})();
