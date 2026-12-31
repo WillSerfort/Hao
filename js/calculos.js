@@ -25,15 +25,53 @@ function metabolismoBasal({ sexo, edad, peso, estatura }) {
 }
 const imc = p => p.peso / (p.estatura / 100) ** 2;
 
+/* ---------- cuidados de salud ----------
+   Reglas fijas por condición más los ajustes que propuso Claude (p.cuidado.aj). Se suman y siempre gana lo más prudente:
+   ningún análisis puede quitar una regla fija. */
+const FRENAN = ['corazon', 'embarazo', 'epoc', 'pulmon', 'ahogo', 'pecho', 'desmayo'];
+function cuidados(p) {
+  const s = p.salud || [], a = p.cuidado?.aj || {}, tiene = (...k) => k.some(x => s.includes(x)), frena = tiene(...FRENAN);
+  return {
+    nivel: Math.min(frena ? 1 : 3, a.nivel || 3),
+    sinFuerte: frena || !!a.sinFuerte,
+    evita: [...new Set([...(p.lesiones || []), ...(a.evita || [])])],
+    quita: a.quita || [],
+    calienta: Math.max(tiene('asma', 'epoc', 'pulmon', 'ahogo') ? 10 : 0, a.calienta || 0),
+    descanso: Math.max(tiene('epoc', 'pulmon', 'ahogo') ? 30 : 0, a.descanso || 0),
+    parejo: tiene('epoc') || !!a.parejo,
+    sinRecorte: !!a.sinRecorte,
+    respira: tiene('asma', 'epoc', 'pulmon', 'ahogo'),
+    medico: tiene('corazon', 'epoc', 'pulmon', 'ahogo', 'pecho', 'desmayo') || !!a.medico,
+  };
+}
+/* Lo que responde Claude pasa por aquí: solo valores conocidos, con tope, y solo hacia más cuidado. */
+function ajustesSeguros(r, ejercicios) {
+  const x = r || {}, n = (v, a, b) => limita(Math.round(Number(v) || 0), a, b), l = v => Array.isArray(v) ? v : [], ids = new Set(ejercicios.map(e => e.id)), a = {};
+  const niv = Math.round(Number(x.nivel_max)); if (niv === 1 || niv === 2) a.nivel = niv;
+  if (x.sin_impacto === true) a.sinFuerte = true;
+  const ev = [...new Set(l(x.evitar_zonas))].filter(k => Object.hasOwn(EVITA, k)); if (ev.length) a.evita = ev;
+  const q = [...new Set(l(x.quitar))].filter(k => ids.has(k)).slice(0, 25); if (q.length) a.quita = q;
+  const c = n(x.calentamiento_min, 0, 15); if (c) a.calienta = Math.max(5, c);
+  const d = n(x.descanso_extra_s, 0, 60); if (d) a.descanso = redondea(d, 15) || 15;
+  if (x.comidas_parejas === true) a.parejo = true;
+  if (x.sin_recorte === true) a.sinRecorte = true;
+  if (x.medico_antes === true) a.medico = true;
+  return a;
+}
+/* Cambia cuando cambian las respuestas de salud: sirve para saber si un análisis o un permiso médico quedó viejo. */
+const firmaSalud = p => JSON.stringify([[...(p.salud || [])].sort(), [...(p.lesiones || [])].sort(), (p.saludOtra || '').trim()]);
+
 /* Metas del día + avisos. Las condiciones de salud solo hacen el plan más prudente, nunca más agresivo. */
 function metas(p) {
   const basal = metabolismoBasal(p), gasto = basal * ACTIVIDADES[p.actividad].f, masa = imc(p), avisos = [];
   const salud = p.salud || [];
-  let aj = OBJETIVOS[p.objetivo].aj;
-  const frena = t => { if (aj < 0) { aj = 0; avisos.push(t); } };
+  let aj = OBJETIVOS[p.objetivo].aj, frenado = false;
+  const frena = t => { if (aj < 0) { aj = 0; frenado = true; avisos.push(t); } };
   if (p.edad < 18) { frena('Eres menor de 18: no aplicamos recorte de calorías porque sigues creciendo. Conversa cualquier dieta con un adulto y un profesional.'); }
   if (salud.includes('embarazo')) { frena('En embarazo o lactancia no aplicamos recorte de calorías. Tus necesidades pueden ser mayores: sigue la pauta de tu matrona o médico.'); if (aj === 0 && p.objetivo !== 'grasa' && p.objetivo !== 'definir') avisos.push('En embarazo o lactancia tus necesidades pueden ser mayores: sigue la pauta de tu matrona o médico.'); }
   if (salud.includes('alimentaria')) frena('Por tu historia con la alimentación no aplicamos recorte. Lo ideal es usar esta app junto a tu profesional tratante.');
+  if ((salud.includes('epoc') || salud.includes('pulmon')) && masa < 25) frena('Con una enfermedad del pulmón, comer de menos puede debilitar los músculos con que respiras. No aplicamos recorte: revisa tu peso con tu médico.');
+  if (p.cuidado?.aj?.sinRecorte) frena('Por los cuidados que revisaste con Claude, no aplicamos recorte de calorías.');
   if (masa < 18.5) frena('Tu peso ya es bajo para tu estatura, así que tu meta es mantener, no recortar.');
   const piso = p.sexo === 'h' ? 1500 : p.sexo === 'm' ? 1200 : 1350;
   let kcal = gasto * (1 + aj);
@@ -50,11 +88,16 @@ function metas(p) {
   const carbos = Math.round((kcal - prot * 4 - grasa * 9) / 4);
 
   let agua = limita(redondea(p.peso * 35, 250), 1500, 4000);
+  if (salud.includes('pecho') || salud.includes('desmayo')) avisos.push('Dolor en el pecho, mareos o desmayos al moverte se revisan con un médico antes de entrenar. Si te pasa ahora, llama a emergencias.');
+  if (salud.includes('ahogo')) avisos.push('Ahogarse con poco esfuerzo tiene muchas causas. Consúltalo con un médico antes de entrenar.');
+  if (salud.includes('asma')) avisos.push('Con asma, calienta 10 minutos, ten tu inhalador de rescate a mano y evita entrenar afuera con aire muy frío. Si te ahogas seguido al hacer ejercicio, pide una revisión.');
+  if (salud.includes('epoc')) avisos.push('Con EPOC, come porciones más chicas y seguidas: un estómago muy lleno deja menos espacio para respirar. Antes de bajar de peso, habla con tu médico, y pregúntale por la rehabilitación pulmonar.');
+  if (salud.includes('pulmon')) avisos.push('Con una enfermedad del pulmón, pregunta a tu médico cuánto ejercicio puedes hacer y si te conviene bajar de peso. No entrenes con fiebre, infección o si estás respirando peor que lo habitual.');
   if (salud.includes('corazon')) avisos.push('Con un problema al corazón, pide el visto bueno de tu médico antes de entrenar y pregunta cuánta agua te conviene.');
   if (salud.includes('diabetes')) avisos.push('Con diabetes, reparte los carbohidratos en el día y revisa los cambios de dieta y ejercicio con tu médico, sobre todo si usas insulina.');
   if (salud.includes('presion')) avisos.push('Con presión alta, cocina con poca sal y evita aguantar la respiración al levantar peso.');
   if (salud.includes('colesterol')) avisos.push('Con colesterol alto, prefiere pescado, legumbres y aceite de oliva antes que frituras y embutidos.');
-  return { basal: Math.round(basal), gasto: redondea(gasto, 10), kcal, prot, carbos, grasa, agua, imc: masa, avisos };
+  return { basal: Math.round(basal), gasto: redondea(gasto, 10), kcal, prot, carbos, grasa, agua, imc: masa, avisos, frenado };
 }
 
 /* ---------- comida ---------- */
@@ -71,6 +114,8 @@ function sirveAlimento(a, p) {
 const sirveReceta = (r, p) => r.ing.every(({ a }) => sirveAlimento(a, p)) && !noGusta(p).some(x => sinTildes(r.n).includes(x));
 
 const REPARTO = { d: 0.25, a: 0.35, s: 0.12, c: 0.28 };
+/* Con EPOC, o si el análisis lo pide, las comidas quedan más parejas para no llenarse de golpe. */
+const repartoDe = p => cuidados(p).parejo ? { d: 0.25, a: 0.28, s: 0.22, c: 0.25 } : REPARTO;
 const MOMENTOS = { d: 'Desayuno', a: 'Almuerzo', s: 'Snack', c: 'Cena' };
 
 function puntaje(r, p) {
@@ -87,7 +132,7 @@ const porcion = (r, kcal) => limita(redondea(kcal / r.kcal, 0.25), 0.5, 2);
 function menuDelDia(recetas, p, meta, dia, giros = {}) {
   const semilla = Math.floor(new Date(dia + 'T12:00').getTime() / 864e5), usadas = new Set(), out = [];
   for (const m of ['d', 'a', 's', 'c']) {
-    const obj = meta.kcal * REPARTO[m];
+    const obj = meta.kcal * repartoDe(p)[m];
     const c = recetas.filter(r => r.m.includes(m) && sirveReceta(r, p))
       .map(r => ({ r, s: puntaje(r, p) - Math.abs(r.kcal * porcion(r, obj) - obj) / obj * 4 }))
       .sort((x, y) => y.s - x.s);
@@ -127,9 +172,12 @@ function dosis(objetivo, nivel) {
   return { series: base.series[i], reps: base.reps[i], desc: base.desc[i], cardio: base.cardio[i] };
 }
 
-const apto = (e, p) => !(p.lesiones || []).some(l => e.evita.includes(EVITA[l])) && !((p.salud || []).some(s => ['embarazo', 'corazon'].includes(s)) && e.fuerte);
-/* Nivel efectivo: con embarazo o corazón nunca sube de básico. */
-const nivelSeguro = p => (p.salud || []).some(s => s === 'corazon' || s === 'embarazo') ? 1 : p.nivel;
+function apto(e, p) { const c = cuidados(p); return !c.evita.some(l => e.evita.includes(EVITA[l])) && !(c.sinFuerte && e.fuerte) && !c.quita.includes(e.id); }
+/* Nivel efectivo: el elegido, o menos si la salud lo pide. */
+const nivelSeguro = p => Math.min(p.nivel, cuidados(p).nivel);
+const dosisDe = p => { const d = dosis(p.objetivo, nivelSeguro(p)); const extra = cuidados(p).descanso; return { ...d, desc: d.desc + extra, extra }; };
+/* Para calentar: el cardio más suave que la persona pueda hacer, ojalá en el lugar donde entrena. */
+const cardioSuave = (ejercicios, p) => ejercicios.filter(e => e.zona === 'cardio' && !e.fuerte && apto(e, p) && (e.lugar === p.lugar || !e.maquina)).sort((a, b) => (b.lugar === p.lugar) - (a.lugar === p.lugar) || a.met - b.met)[0];
 
 function candidatos(ejercicios, p, zona, lugar) {
   const n = nivelSeguro(p);
@@ -142,9 +190,9 @@ function candidatos(ejercicios, p, zona, lugar) {
 }
 
 function rutina(ejercicios, p) {
-  const n = nivelSeguro(p), d = dosis(p.objetivo, n), cuenta = {};
+  const n = nivelSeguro(p), d = dosisDe(p), cuenta = {}, cal = cuidados(p).calienta, suave = cal ? cardioSuave(ejercicios, p) : null;
   return semana(n, p.dias).map((k, i) => {
-    const [nombre, zonas] = PLANTILLAS[k], usados = new Set(), items = [];
+    const [nombre, zonas] = PLANTILLAS[k], usados = new Set(), items = suave ? [{ id: suave.id, series: 1, min: cal, desc: 0, cal: 1 }] : [];
     for (const z of zonas) {
       const c = candidatos(ejercicios, p, z, p.lugar).filter(e => !usados.has(e.id));
       if (!c.length) continue;
@@ -159,7 +207,7 @@ function rutina(ejercicios, p) {
 }
 function prescribe(e, d) {
   if (e.tipo === 'min') return { id: e.id, series: 1, min: d.cardio, desc: 0 };
-  if (e.tipo === 'seg') return { id: e.id, series: Math.min(d.series, 3), seg: d.series <= 2 ? 25 : d.series === 3 ? 35 : 45, desc: Math.min(d.desc, 60) };
+  if (e.tipo === 'seg') return { id: e.id, series: Math.min(d.series, 3), seg: d.series <= 2 ? 25 : d.series === 3 ? 35 : 45, desc: Math.min(d.desc, 60 + (d.extra || 0)) };
   return { id: e.id, series: d.series, reps: d.reps, desc: d.desc };
 }
 const minutosDe = x => x.min ? x.min + 1 : x.series * ((x.seg || x.reps * 4) + x.desc) / 60 + 0.75;
@@ -268,4 +316,4 @@ function ritmoReal(pesos, hoy) {
 const fechaISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const sumaDias = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return fechaISO(d); };
 
-if (typeof module !== 'undefined') module.exports = { OBJETIVOS, ACTIVIDADES, metabolismoBasal, metas, imc, sirveReceta, sirveAlimento, menuDelDia, rutina, alternativas, candidatos, caloriasEntreno, marcas, supera, fechaISO, sumaDias, dosis, sinTildes, apto, unRM, progresion, discos, calentamiento, musculos, seriesPorZona, historial, DEPORTES, kcalDeporte, pesoSano, sinPesoMeta, camino, ritmoReal };
+if (typeof module !== 'undefined') module.exports = { OBJETIVOS, ACTIVIDADES, metabolismoBasal, metas, imc, sirveReceta, sirveAlimento, menuDelDia, rutina, alternativas, candidatos, caloriasEntreno, marcas, supera, fechaISO, sumaDias, dosis, sinTildes, apto, unRM, progresion, discos, calentamiento, musculos, seriesPorZona, historial, DEPORTES, kcalDeporte, pesoSano, sinPesoMeta, camino, ritmoReal, cuidados, ajustesSeguros, firmaSalud, repartoDe, dosisDe, nivelSeguro, REPARTO };

@@ -81,3 +81,40 @@ test('alimentos con valores coherentes', () => {
   for (const a of Object.values(ALIMENTOS)) { assert.ok(a.kcal >= 0 && a.gr > 0 && a.p + a.c + a.g <= 101, a.n); if (!/cerveza|vino|pisco/i.test(a.n)) assert.ok(Math.abs(4 * a.p + 4 * a.c + 9 * a.g - a.kcal) <= Math.max(16, a.kcal * .16), a.n); }
   assert.equal(new Set(Object.values(ALIMENTOS).map(a => a.n)).size, Object.keys(ALIMENTOS).length);
 });
+
+const SIN = { salud: [], lesiones: [] };
+test('pulmones: calentamiento, descanso, nivel y permiso médico', () => {
+  const asma = { ...base, nivel: 3, salud: ['asma'] }, epoc = { ...base, nivel: 3, salud: ['epoc'] };
+  assert.equal(C.nivelSeguro(asma), 3); assert.equal(C.nivelSeguro(epoc), 1); assert.equal(C.cuidados(asma).medico, false); assert.equal(C.cuidados(epoc).medico, true);
+  for (const lugar of ['gym', 'casa']) for (const p of [asma, epoc]) for (const d of C.rutina(EJERCICIOS, { ...p, lugar })) {
+    const x = d.items[0]; assert.equal(x.min, 10); assert.ok(x.cal && EJ[x.id].zona === 'cardio' && !EJ[x.id].fuerte, x.id);
+  }
+  for (const s of ['epoc', 'pulmon', 'ahogo', 'pecho', 'desmayo']) for (const d of C.rutina(EJERCICIOS, { ...base, nivel: 3, lugar: 'casa', salud: [s] })) assert.ok(d.items.every(x => !EJ[x.id].fuerte), s);
+  assert.equal(C.dosisDe(epoc).desc, C.dosis(base.objetivo, 1).desc + 30);
+  for (const s of ['asma', 'epoc', 'pulmon', 'ahogo', 'pecho', 'desmayo']) assert.ok(C.metas({ ...base, salud: [s] }).avisos.length, s);
+});
+test('con EPOC no hay recorte en peso normal y las comidas van más parejas', () => {
+  const p = { ...base, peso: 62, objetivo: 'grasa', salud: ['epoc'] }, m = C.metas(p); assert.ok(m.frenado && m.kcal >= m.gasto - 10);
+  const r = C.repartoDe(p); assert.ok(r.a < C.REPARTO.a && r.s > C.REPARTO.s); assert.ok(Math.abs(Object.values(r).reduce((a, b) => a + b) - 1) < 1e-9); assert.equal(C.repartoDe(base), C.REPARTO);
+});
+test('sin condiciones, la rutina y las metas no cambian', () => {
+  const p = { ...base, ...SIN, nivel: 3, objetivo: 'musculo' }; assert.deepEqual(C.dosisDe(p), { ...C.dosis('musculo', 3), extra: 0 });
+  assert.ok(C.rutina(EJERCICIOS, p).every(d => d.items.every(x => !x.cal && (!x.seg || x.desc <= 60))));
+});
+test('el análisis de Claude solo puede hacer el plan más prudente', () => {
+  const loco = { nivel_max: 3, sin_impacto: false, evitar_zonas: ['rodilla', 'cabeza', 'constructor', '<b>'], quitar: ['prensa', 'noexiste', 5, 'prensa'], calentamiento_min: 900, descanso_extra_s: -40, comidas_parejas: 'si', sin_recorte: 1, medico_antes: false };
+  const aj = C.ajustesSeguros(loco, EJERCICIOS); assert.deepEqual(aj, { evita: ['rodilla'], quita: ['prensa'], calienta: 15 });
+  for (const r of [null, {}, { nivel_max: 'x', quitar: 'prensa', evitar_zonas: null }, { nivel_max: 0 }]) assert.deepEqual(C.ajustesSeguros(r, EJERCICIOS), {});
+  for (const s of ['corazon', 'epoc', 'embarazo', 'pecho']) { const a = C.cuidados({ ...base, salud: [s] }), b = C.cuidados({ ...base, salud: [s], cuidado: { aj: C.ajustesSeguros({ nivel_max: 3, medico_antes: false }, EJERCICIOS) } }); assert.deepEqual(a, b); }
+  const p = { ...base, nivel: 3, objetivo: 'grasa', cuidado: { aj: { nivel: 2, quita: ['prensa'], sinRecorte: true } } }; assert.equal(C.nivelSeguro(p), 2); assert.ok(C.metas(p).frenado); assert.ok(C.rutina(EJERCICIOS, p).every(d => d.items.every(x => x.id !== 'prensa')));
+  assert.equal(C.nivelSeguro({ ...p, nivel: 1 }), 1);
+});
+test('la rutina no falla aunque se quite casi todo', () => {
+  for (const lugar of ['gym', 'casa']) for (const quita of [[], EJERCICIOS.filter(e => e.lugar === lugar).map(e => e.id).slice(0, 25), EJERCICIOS.map(e => e.id)]) for (const dias of [2, 4, 6]) {
+    const p = { ...base, lugar, dias, nivel: 3, salud: ['epoc'], lesiones: ['rodilla', 'espalda', 'hombro', 'muneca'], cuidado: { aj: { quita } } };
+    for (const d of C.rutina(EJERCICIOS, p)) for (const x of d.items) assert.ok(!quita.includes(x.id));
+  }
+});
+test('la firma de salud cambia solo con las respuestas de salud', () => {
+  const p = { ...base, salud: ['asma', 'presion'], saludOtra: 'apnea ' }; assert.equal(C.firmaSalud(p), C.firmaSalud({ ...p, peso: 90, salud: ['presion', 'asma'], saludOtra: 'apnea' })); assert.notEqual(C.firmaSalud(p), C.firmaSalud({ ...p, salud: ['asma'] }));
+});

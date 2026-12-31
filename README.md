@@ -15,6 +15,12 @@ App de alimentación y entrenamiento en español. Funciona como página web en e
 - En cada serie se ve lo que hiciste la vez anterior, y la app sugiere cuándo subir el peso. Incluye descanso, calentamiento, discos por lado y notas.
 - Otras 19 actividades (caminar, fútbol, bicicleta, baile…) con su gasto aproximado.
 
+**Salud**
+
+- Pregunta por pulmones (asma, EPOC, otra enfermedad), otras condiciones, señales al hacer esfuerzo y lesiones, más un espacio para escribir lo que sea.
+- Reglas fijas por condición: calentamiento, más descanso, tope de nivel, comidas más parejas o permiso médico antes de entrenar. En los entrenos, quien tiene algo respiratorio ve un botón «Me falta el aire».
+- Análisis con Claude: hace hasta tres preguntas y entrega cuidados para comer y entrenar. Sus ajustes pasan por `ajustesSeguros()`, que solo acepta valores conocidos y hacia más cuidado; nunca quitan una regla fija.
+
 **Progreso**
 
 - Resumen de 7 días, calorías por semana, mes o trimestre, calendario, mapa de músculos, récords e historial por ejercicio.
@@ -38,7 +44,7 @@ Luego entra a <http://localhost:8000>. Las fotos, el texto libre, las recetas nu
 | `js/figura.js`, `js/platos.js`, `js/cuerpo.js` | Dibujos de personas, máquinas, platos y músculos |
 | `js/graficos.js` | Gráficos de barras y de línea |
 | `js/almacen.js` | Guardado en el navegador y en el espacio privado de cada persona |
-| `js/claude.js` | Preguntas a Claude (foto, etiqueta, texto, internet, recetas, rutinas) |
+| `js/claude.js` | Preguntas a Claude (foto, etiqueta, texto, internet, recetas, rutinas, salud) |
 | `js/app.js`, `css/app.css` | Pantallas y estilo |
 
 **Pruebas**
